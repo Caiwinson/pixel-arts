@@ -142,21 +142,29 @@ export async function createCommandExecute(
     const defaultHex = await getUserColour(interaction.user.id);
 
     if (size === 5) {
-        await interaction.reply({
+        // Start building the colour picker now so its DB/API work overlaps
+        // with the canvas reply instead of delaying the follow-up.
+        // Start building the colour picker now so its DB/API work overlaps
+        // with the canvas reply instead of delaying the follow-up.
+        const colourViewPromise = createBasicColourView(defaultHex);
+        colourViewPromise.catch(() => {}); // avoid unhandled rejection if reply fails first
+
+        const response = await interaction.reply({
             content: `${interaction.user} has created a canvas.`,
             embeds: [embed],
             components: createBasicCanvasView(),
             withResponse: true,
         });
 
-        const message = await interaction.fetchReply();
+        const messageId = response.resource!.message!.id;
+        const colourView = await colourViewPromise;
 
         await interaction.followUp({
             content: "Pick a colour!",
-            components: await createBasicColourView(defaultHex),
+            components: colourView,
         });
 
-        await recordPixelUpdate(message.id, key, null, interaction.user.id);
+        await recordPixelUpdate(messageId, key, null, interaction.user.id);
         await incrementCanvasCount();
     } else {
         await interaction.reply({
