@@ -86,58 +86,8 @@ export interface CanvasHistoryRow {
     readable_time: string;
 }
 
-export async function recordPixelUpdate(
-    messageId: string,
-    fkey: string,
-    dkey: string | null | undefined,
-    userId: string,
-): Promise<void> {
-    const client = await pool.connect();
-    try {
-        await client.query("BEGIN");
-        await client.query("SELECT pg_advisory_xact_lock(hashtext($1))", [messageId]);
-
-        const ts = Math.floor(Date.now() / 1000);
-        const readable = new Date(ts * 1000)
-            .toISOString()
-            .replace("T", " ")
-            .substring(0, 19);
-
-        const maxRowResult = await client.query<{ max_row_id: number | null }>(
-            `SELECT MAX(row_id) AS max_row_id FROM timelapse WHERE message_id = $1`,
-            [messageId],
-        );
-        const rowId = (maxRowResult.rows[0]?.max_row_id ?? -1) + 1;
-
-        let keyToStore: string;
-        let isDelta: boolean;
-
-        // Store a full snapshot on row 0 (canvas creation), when there's no delta,
-        // or every 10th row (rowId % 10 === 0) — no extra DB query needed.
-        if (rowId === 0 || !dkey || rowId % 10 === 0) {
-            keyToStore = fkey;
-            isDelta = false;
-        } else {
-            keyToStore = dkey;
-            isDelta = true;
-        }
-
-        await client.query(
-            `INSERT INTO timelapse (message_id, row_id, key, is_delta, user_id, timestamp, readable_time)
-             VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-            [messageId, rowId, keyToStore, isDelta, userId, ts, readable],
-        );
-
-        await client.query("COMMIT");
-    } catch (err) {
-        await client.query("ROLLBACK");
-        throw err;
-    } finally {
-        client.release();
-    }
-}
-
 function applyDeltaString(key: string, delta: string): string {
+    if (!delta) return key;
     for (const pixel of delta.split(",")) {
         const [numStr, colour] = pixel.split(":");
         const num = Number(numStr);
@@ -149,6 +99,7 @@ function applyDeltaString(key: string, delta: string): string {
 /**
  * Atomically applies pixel deltas on top of the canvas's latest stored state
  * and returns the merged key. fallbackKey is used if history is empty.
+ * Pass an empty `deltas` array to record a canvas's initial state without changing it.
  */
 export async function applyPixelUpdate(
     messageId: string,
