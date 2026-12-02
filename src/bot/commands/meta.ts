@@ -29,7 +29,7 @@ export async function helpCommandExecute(
             "Start a new pixel art canvas. Choose a size (5×5 up to 25×25) and an optional base colour.",
         ],
         [
-            "🔄 /recreate image",
+            "🔄 /create image",
             "Upload any image and convert it into an editable pixel art canvas.",
         ],
         [
@@ -51,7 +51,7 @@ export async function helpCommandExecute(
         ],
         [
             "⭐ Vote-only features",
-            "Custom colours, 20×25 canvases, and `/recreate` require a vote on Top.gg. Use **/vote** to unlock them.",
+            "Custom colours, 20×25 canvases, and `/create image` require a vote on Top.gg. Use **/vote** to unlock them.",
         ],
     ];
 
@@ -102,7 +102,7 @@ export async function voteCommandExecute(
     await interaction.reply({
         components: createVoteView(
             "Vote for Pixel Arts!",
-            "Voting unlocks **custom colours**, **large canvases** (20×20 & 25×25), and **/recreate**.\n\n" +
+            "Voting unlocks **custom colours**, **large canvases** (20×20 & 25×25), and **/create image**.\n\n" +
                 "Your vote lasts **12 hours** — thank you for the support! 🙏",
         ),
         flags: MessageFlags.Ephemeral | MessageFlags.IsComponentsV2,

@@ -19,6 +19,7 @@ import {
 } from "../../database.js";
 import { createColourModal } from "../ui/interactions/colour.js";
 import { createAdvanceCanvasView } from "../ui/canvas/advance.js";
+import { recreateCommandExecute } from "./recreate.js";
 
 const colourChoices = [
     ...Object.entries(COLOUR_OPTION).map(([name, data]) => ({
@@ -65,6 +66,36 @@ export const createCommandData = new SlashCommandBuilder()
                     .setDescription("Enable or disable tools")
                     .setRequired(false),
             ),
+    )
+    .addSubcommand((sub) =>
+        sub
+            .setName("image")
+            .setDescription("Recreate an image into an editable canvas")
+            .addAttachmentOption((option) =>
+                option
+                    .setName("image")
+                    .setDescription("The image you wish to recreate")
+                    .setRequired(true),
+            )
+            .addIntegerOption((option) =>
+                option
+                    .setName("size")
+                    .setDescription("The size of the canvas")
+                    .setRequired(false)
+                    .addChoices(
+                        { name: "5x5 (default)", value: 5 },
+                        { name: "10x10", value: 10 },
+                        { name: "15x15", value: 15 },
+                        { name: "20x20", value: 20 },
+                        { name: "25x25", value: 25 },
+                    ),
+            )
+            .addBooleanOption((option) =>
+                option
+                    .setName("enable_tools")
+                    .setDescription("Enable or disable tools (15x15 only)")
+                    .setRequired(false),
+            ),
     );
 
 export async function createCommandExecute(
@@ -72,6 +103,9 @@ export async function createCommandExecute(
 ) {
     if (interaction.isModalSubmit()) {
         return;
+    }
+    if (interaction.options.getSubcommand(false) === "image") {
+        return recreateCommandExecute(interaction);
     }
     if (interaction.inGuild()) {
         const channel = interaction.channel;

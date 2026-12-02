@@ -22,7 +22,6 @@ import {
     toggleToolExecute,
 } from "./ui/canvas/advance.js";
 import { toolExecute } from "./ui/interactions/tools.js";
-import { recreateCommandExecute } from "./commands/recreate.js";
 import {
     galleryCommandExecute,
     galleryPageExecute,
@@ -68,9 +67,6 @@ const commandHandlers: Record<
     (i: ChatInputCommandInteraction) => Promise<void>
 > = {
     create: createCommandExecute as (
-        i: ChatInputCommandInteraction,
-    ) => Promise<void>,
-    recreate: recreateCommandExecute as (
         i: ChatInputCommandInteraction,
     ) => Promise<void>,
     gallery: galleryCommandExecute,

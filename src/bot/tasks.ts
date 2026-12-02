@@ -15,6 +15,16 @@ const STATUSES: { name: string; type: ActivityType }[] = [
     { name: "Art is life", type: ActivityType.Playing },
     { name: "Microsoft Paint", type: ActivityType.Playing },
     { name: "Paint dry.", type: ActivityType.Watching },
+    { name: "/gallery", type: ActivityType.Watching },
+    { name: "/create image", type: ActivityType.Playing },
+    { name: "/timelapse replays", type: ActivityType.Watching },
+    { name: "Pixel by pixel", type: ActivityType.Playing },
+    { name: "Every square counts", type: ActivityType.Watching },
+    { name: "Tiny canvases, big ideas", type: ActivityType.Playing },
+    { name: "Drawing with 16 colours", type: ActivityType.Playing },
+    { name: "Your next masterpiece", type: ActivityType.Watching },
+    { name: "Bucket fill everything", type: ActivityType.Playing },
+    { name: "Who drew that?", type: ActivityType.Watching },
 ];
 
 async function getGuildCount(client: Client): Promise<number> {
