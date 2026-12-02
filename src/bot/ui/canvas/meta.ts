@@ -3,12 +3,18 @@ import {
     ButtonBuilder,
     ButtonInteraction,
     ButtonStyle,
+    ContainerBuilder,
     LabelBuilder,
+    MediaGalleryBuilder,
+    MediaGalleryItemBuilder,
     MessageFlags,
     ModalBuilder,
+    SeparatorBuilder,
     StringSelectMenuBuilder,
     StringSelectMenuOptionBuilder,
+    TextDisplayBuilder,
 } from "discord.js";
+import { DOMAIN_URL, EMBED_COLOUR } from "../../../constants.js";
 import { getCanvasHistory, revertLastPixel } from "../../../database.js";
 import { createCanvasEmbed, ensureOwner, getCanvasKey } from "../../utils.js";
 import { createClosedCanvasView } from "../interactions/closed.js";
@@ -224,7 +230,8 @@ export async function undoCanvasExecute(interaction: ButtonInteraction) {
     }
 }
 
-export function createVoteView(): ActionRowBuilder<ButtonBuilder>[] {
+/** Components V2 vote panel: heading, body text, vote image, and Top.gg button. */
+export function createVoteView(title: string, body: string): ContainerBuilder[] {
     const row = new ActionRowBuilder<ButtonBuilder>().addComponents(
         new ButtonBuilder()
             .setLabel("Vote on Top.gg")
@@ -232,5 +239,21 @@ export function createVoteView(): ActionRowBuilder<ButtonBuilder>[] {
             .setURL("https://top.gg/bot/1008692736720908318/vote")
             .setEmoji("<:topgg:1478516915369541893>"),
     );
-    return [row];
+
+    const container = new ContainerBuilder()
+        .setAccentColor(EMBED_COLOUR)
+        .addTextDisplayComponents(
+            new TextDisplayBuilder().setContent(`## ${title}\n${body}`),
+        )
+        .addMediaGalleryComponents(
+            new MediaGalleryBuilder().addItems(
+                new MediaGalleryItemBuilder().setURL(
+                    `${DOMAIN_URL}/static/vote.png`,
+                ),
+            ),
+        )
+        .addSeparatorComponents(new SeparatorBuilder())
+        .addActionRowComponents(row);
+
+    return [container];
 }

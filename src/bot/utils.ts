@@ -112,18 +112,12 @@ export async function checkVote(
 
     if (voted) return true;
 
-    const embed = new EmbedBuilder()
-        .setTitle("Expired Votes!")
-        .setDescription(
-            "This is a vote-only feature.\n\nPlease vote for <@1008692736720908318> to use it.",
-        )
-        .setColor(EMBED_COLOUR)
-        .setImage(`${DOMAIN_URL}/static/vote.png`);
-
     await interaction.reply({
-        embeds: [embed],
-        components: createVoteView(),
-        flags: MessageFlags.Ephemeral,
+        components: createVoteView(
+            "Expired Votes!",
+            "This is a vote-only feature.\n\nPlease vote for <@1008692736720908318> to use it.",
+        ),
+        flags: MessageFlags.Ephemeral | MessageFlags.IsComponentsV2,
     });
 
     return false;
