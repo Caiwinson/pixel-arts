@@ -108,23 +108,33 @@ const pendingEmoji = new Map<string, Promise<string>>();
 const emojiQueue: (() => Promise<void>)[] = [];
 let emojiCreating = false;
 
-export async function getEmoji(hex: string): Promise<string> {
+/**
+ * Returns a custom emoji string for the colour, or undefined if it could not
+ * be obtained (the caller should then render the option without an emoji).
+ */
+export async function getEmoji(hex: string): Promise<string | undefined> {
     const clean = cleanHex(hex);
 
-    // 1. DB lookup
-    const stored = await getEmojiByHex(clean);
-    if (stored) return stored;
-
-    // 2. Deduplicate in-flight creation
-    if (pendingEmoji.has(clean)) return pendingEmoji.get(clean)!;
-
-    const promise = queueEmojiCreation(clean);
-    pendingEmoji.set(clean, promise);
-
     try {
-        return await promise;
-    } finally {
-        pendingEmoji.delete(clean);
+        // 1. Fast path: DB lookup
+        const stored = await getEmojiByHex(clean);
+        if (stored) return stored;
+
+        // 2. Deduplicate in-flight creation
+        const pending = pendingEmoji.get(clean);
+        if (pending) return await pending;
+
+        const promise = queueEmojiCreation(clean);
+        pendingEmoji.set(clean, promise);
+
+        try {
+            return await promise;
+        } finally {
+            pendingEmoji.delete(clean);
+        }
+    } catch (err) {
+        console.error(`Failed to get emoji for #${clean}:`, err);
+        return undefined;
     }
 }
 
@@ -133,13 +143,22 @@ export async function getEmoji(hex: string): Promise<string> {
 /* ------------------------------------------------ */
 
 function queueEmojiCreation(hex: string): Promise<string> {
-    return new Promise((resolve) => {
+    return new Promise((resolve, reject) => {
         emojiQueue.push(async () => {
-            await ensureEmojiCapacity();
-            const emoji = await createEmoji(hex);
-            const emojiStr = emoji.toString();
-            await upsertEmojiRecord(hex, emojiStr);
-            resolve(emojiStr);
+            try {
+                // Re-check inside the serialized queue: a previous job may
+                // have created this emoji after our fast-path lookup missed.
+                const stored = await getEmojiByHex(hex);
+                if (stored) return resolve(stored);
+
+                await ensureEmojiCapacity();
+                const emoji = await createEmoji(hex);
+                const emojiStr = emoji.toString();
+                await upsertEmojiRecord(hex, emojiStr);
+                resolve(emojiStr);
+            } catch (err) {
+                reject(err);
+            }
         });
         processEmojiQueue();
     });
