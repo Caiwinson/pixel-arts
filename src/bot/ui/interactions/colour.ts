@@ -226,15 +226,12 @@ async function createEmoji(hex: string): Promise<Emoji> {
     const radius = 12;
     ctx.fillStyle = `#${hex}`;
     ctx.beginPath();
+    // Circular arcs (not quadratic curves) so each corner has a true radius
     ctx.moveTo(radius, 0);
-    ctx.lineTo(96 - radius, 0);
-    ctx.quadraticCurveTo(96, 0, 96, radius);
-    ctx.lineTo(96, 96 - radius);
-    ctx.quadraticCurveTo(96, 96, 96 - radius, 96);
-    ctx.lineTo(radius, 96);
-    ctx.quadraticCurveTo(0, 96, 0, 96 - radius);
-    ctx.lineTo(0, radius);
-    ctx.quadraticCurveTo(0, 0, radius, 0);
+    ctx.arcTo(96, 0, 96, 96, radius);
+    ctx.arcTo(96, 96, 0, 96, radius);
+    ctx.arcTo(0, 96, 0, 0, radius);
+    ctx.arcTo(0, 0, 96, 0, radius);
     ctx.closePath();
     ctx.fill();
 
