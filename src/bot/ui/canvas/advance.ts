@@ -233,6 +233,9 @@ export async function parseCanvasState(
 export async function placePixelExecute(
     interaction: ButtonInteraction,
 ): Promise<void> {
+    // DB and image work can exceed Discord's 3s window, so acknowledge first
+    await interaction.deferUpdate();
+
     const canvasState = await parseCanvasState(interaction.message);
     if (!canvasState) return;
 
@@ -268,7 +271,7 @@ export async function placePixelExecute(
 
     const embeds = await createCanvasEmbed(newKey, showsPlot);
 
-    await interaction.update({
+    await interaction.editReply({
         embeds: [embeds],
         components: await createAdvanceCanvasView(
             size,
@@ -279,7 +282,6 @@ export async function placePixelExecute(
             toolsEnabled,
         ),
     });
-
 }
 
 export async function toggleToolExecute(

@@ -36,6 +36,9 @@ export function createBasicCanvasView(): ActionRowBuilder<ButtonBuilder>[] {
 }
 
 export async function pixelExecute(interaction: ButtonInteraction) {
+    // DB and image work can exceed Discord's 3s window, so acknowledge first
+    await interaction.deferUpdate();
+
     const url = interaction.message.embeds?.[0]?.image?.url;
     const key = await getCanvasKey(url!);
 
@@ -49,7 +52,7 @@ export async function pixelExecute(interaction: ButtonInteraction) {
         key,
     );
     const embed = await createCanvasEmbed(newKey);
-    await interaction.update({ embeds: [embed] });
+    await interaction.editReply({ embeds: [embed] });
 }
 
 export async function createBasicColourView(
