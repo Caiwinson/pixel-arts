@@ -312,14 +312,14 @@ export async function createColourMenu(
             new StringSelectMenuOptionBuilder()
                 .setLabel("Custom Colour")
                 .setValue("custom")
-                .setDescription("Enter a custom hex")
+                .setDescription("Enter a custom HEX code")
                 .setEmoji("<:rgb:1048826497089146941>"),
         );
     }
 
     return new StringSelectMenuBuilder()
         .setCustomId("cc:" + uiType)
-        .setPlaceholder("Select a Colour")
+        .setPlaceholder("Select a colour")
         .addOptions(options);
 }
 
@@ -381,7 +381,7 @@ export async function colourMenuExecute(
 
     if (!/^[0-9a-f]{6}$/.test(hex)) {
         await submitted.reply({
-            content: "Invalid HEX code",
+            content: "That isn't a valid HEX code. Use six characters, like `FF9900`.",
             flags: MessageFlags.Ephemeral,
         });
         return;

@@ -116,7 +116,7 @@ export async function closeExecute(interaction: ButtonInteraction) {
 
     if ((await getCanvasHistory(message.id)).length <= 2) {
         await interaction.reply({
-            content: "Not enough changes were made.",
+            content: "Make at least one change before closing.",
             flags: MessageFlags.Ephemeral,
         });
         return;

@@ -133,7 +133,7 @@ export async function timelapseButtonExecute(interaction: ButtonInteraction) {
     } catch (err: any) {
         if (err?.message === "NO_HISTORY") {
             await interaction.editReply({
-                content: "No canvas history found for timelapse.",
+                content: "This canvas has no history to build a timelapse from.",
             });
             return;
         }
@@ -206,7 +206,7 @@ function createTimelapseView(
         defaultSpeed,
     );
     const optionsButton = new ButtonBuilder()
-        .setLabel("Click me for more options")
+        .setLabel("More options")
         .setStyle(ButtonStyle.Link)
         .setURL(`${DOMAIN_URL}/timelapse/${messageId}`);
 

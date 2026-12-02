@@ -51,7 +51,7 @@ export async function recreateCommandExecute(
 
     if (!attachment.contentType?.startsWith("image/")) {
         return interaction.reply({
-            content: "Unsupported format. Please upload an image.",
+            content: "That file isn't an image. Please upload a picture.",
             flags: MessageFlags.Ephemeral,
         });
     }
@@ -153,7 +153,7 @@ export async function recreateCommandExecute(
         console.error("Image processing error:", error);
 
         await interaction.editReply({
-            content: "There was an error processing your image.",
+            content: "Something went wrong while processing your image.",
         });
     }
 }

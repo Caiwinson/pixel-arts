@@ -522,7 +522,7 @@ async function handleReplaceColour(interaction: StringSelectMenuInteraction) {
 
     if (oldColour === newColour) {
         await submitted.reply({
-            content: "Colours are the same.",
+            content: "Those two colours are the same. Pick a different one.",
             flags: MessageFlags.Ephemeral,
         });
         return;
