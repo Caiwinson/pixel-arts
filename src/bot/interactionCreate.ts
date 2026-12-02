@@ -24,6 +24,10 @@ import {
 import { toolExecute } from "./ui/interactions/tools.js";
 import { recreateCommandExecute } from "./commands/recreate.js";
 import {
+    galleryCommandExecute,
+    galleryPageExecute,
+} from "./commands/gallery.js";
+import {
     helpCommandExecute,
     inviteCommandExecute,
     voteCommandExecute,
@@ -34,6 +38,7 @@ import { handleLegacyInteraction } from "./legacyHandler.js";
 const buttonHandlers: Record<string, (i: ButtonInteraction) => Promise<void>> =
     {
         pb: pixelExecute as (i: ButtonInteraction) => Promise<void>,
+        gal: galleryPageExecute,
         cl: closeExecute as (i: ButtonInteraction) => Promise<void>,
         ud: undoCanvasExecute as (i: ButtonInteraction) => Promise<void>,
         download: downloadButtonExecute as (
@@ -68,6 +73,7 @@ const commandHandlers: Record<
     recreate: recreateCommandExecute as (
         i: ChatInputCommandInteraction,
     ) => Promise<void>,
+    gallery: galleryCommandExecute,
     help: helpCommandExecute as (
         i: ChatInputCommandInteraction,
     ) => Promise<void>,

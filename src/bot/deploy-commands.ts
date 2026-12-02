@@ -1,6 +1,7 @@
 import { REST, Routes } from "discord.js";
 import { createCommandData as createCommand } from "./commands/create.js";
 import { recreateCommandData as recreateCommand } from "./commands/recreate.js";
+import { galleryCommandData as galleryCommand } from "./commands/gallery.js";
 import { DISCORD_TOKEN } from "../constants.js";
 import { application } from "./bot.js";
 import { helpCommandData, voteCommandData, inviteCommandData } from "./commands/meta.js";
@@ -8,6 +9,7 @@ import { helpCommandData, voteCommandData, inviteCommandData } from "./commands/
 const commands = [
     createCommand.toJSON(),
     recreateCommand.toJSON(),
+    galleryCommand.toJSON(),
     helpCommandData.toJSON(),
     voteCommandData.toJSON(),
     inviteCommandData.toJSON(),

@@ -14,6 +14,7 @@ import { COLOUR_OPTION } from "../../constants.js";
 import {
     incrementCanvasCount,
     recordPixelUpdate,
+    recordCanvas,
     getUserColour,
 } from "../../database.js";
 import { createColourModal } from "../ui/interactions/colour.js";
@@ -165,6 +166,12 @@ export async function createCommandExecute(
         });
 
         await recordPixelUpdate(messageId, key, null, interaction.user.id);
+        await recordCanvas(
+            messageId,
+            interaction.channelId!,
+            interaction.guildId,
+            interaction.user.id,
+        );
         await incrementCanvasCount();
     } else {
         await interaction.reply({
@@ -184,6 +191,12 @@ export async function createCommandExecute(
         const message = await interaction.fetchReply();
 
         await recordPixelUpdate(message.id, key, null, interaction.user.id);
+        await recordCanvas(
+            message.id,
+            interaction.channelId!,
+            interaction.guildId,
+            interaction.user.id,
+        );
         await incrementCanvasCount();
     }
 }

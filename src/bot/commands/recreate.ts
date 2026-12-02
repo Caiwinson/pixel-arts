@@ -15,6 +15,7 @@ import { checkVote, createCanvasEmbed } from "../utils.js";
 import {
     incrementCanvasCount,
     recordPixelUpdate,
+    recordCanvas,
     getUserColour,
 } from "../../database.js";
 
@@ -151,6 +152,12 @@ export async function recreateCommandExecute(
             });
 
             await recordPixelUpdate(message.id, key, null, interaction.user.id);
+            await recordCanvas(
+                message.id,
+                interaction.channelId!,
+                interaction.guildId,
+                interaction.user.id,
+            );
             await incrementCanvasCount();
         } else {
             await interaction.reply({
@@ -169,6 +176,12 @@ export async function recreateCommandExecute(
             const message = await interaction.fetchReply();
 
             await recordPixelUpdate(message.id, key, null, interaction.user.id);
+            await recordCanvas(
+                message.id,
+                interaction.channelId!,
+                interaction.guildId,
+                interaction.user.id,
+            );
             await incrementCanvasCount();
         }
     } catch (error) {

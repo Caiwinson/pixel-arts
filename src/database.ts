@@ -52,6 +52,17 @@ async function initDb(): Promise<void> {
 
         INSERT INTO canvas_count (id, count) VALUES (0, 0) ON CONFLICT DO NOTHING;
 
+        CREATE TABLE IF NOT EXISTS canvas (
+            message_id TEXT PRIMARY KEY,
+            channel_id TEXT NOT NULL,
+            guild_id TEXT,
+            creator_id TEXT NOT NULL,
+            created_at BIGINT NOT NULL
+        );
+
+        CREATE INDEX IF NOT EXISTS canvas_guild_idx ON canvas (guild_id, created_at DESC);
+        CREATE INDEX IF NOT EXISTS canvas_creator_idx ON canvas (creator_id, created_at DESC);
+
         CREATE TABLE IF NOT EXISTS emoji (
             hex TEXT PRIMARY KEY,
             emoji_string TEXT NOT NULL
@@ -194,6 +205,111 @@ export async function applyPixelUpdate(
     } finally {
         client.release();
     }
+}
+
+/** Records a canvas so the gallery can list it. Safe to call twice for the same message. */
+export async function recordCanvas(
+    messageId: string,
+    channelId: string,
+    guildId: string | null,
+    creatorId: string,
+): Promise<void> {
+    const ts = Math.floor(Date.now() / 1000);
+    await pool.query(
+        `INSERT INTO canvas (message_id, channel_id, guild_id, creator_id, created_at)
+         VALUES ($1, $2, $3, $4, $5)
+         ON CONFLICT (message_id) DO NOTHING`,
+        [messageId, channelId, guildId, creatorId, ts],
+    );
+}
+
+/** Removes a canvas from the gallery once its message is gone. */
+export async function deleteCanvas(messageId: string): Promise<void> {
+    await pool.query(`DELETE FROM canvas WHERE message_id = $1`, [messageId]);
+}
+
+/** Gallery scope: a guild's public canvases, or every canvas a user created. */
+export type GalleryScope =
+    | { kind: "guild"; guildId: string }
+    | { kind: "user"; userId: string };
+
+export interface GalleryRow {
+    message_id: string;
+    channel_id: string;
+    guild_id: string | null;
+    creator_id: string;
+    created_at: string;
+}
+
+/**
+ * Current full canvas key for a message. Rows are full snapshots or deltas,
+ * so replay the deltas after the last full row, the same way applyPixelUpdate does.
+ */
+export async function getLatestCanvasKey(
+    messageId: string,
+): Promise<string | null> {
+    const result = await pool.query<{
+        row_id: number;
+        key: string;
+        is_delta: boolean;
+    }>(
+        `SELECT row_id, key, is_delta FROM timelapse
+         WHERE message_id = $1
+           AND row_id >= COALESCE(
+               (SELECT MAX(row_id) FROM timelapse
+                WHERE message_id = $1 AND is_delta = false), 0)
+         ORDER BY row_id`,
+        [messageId],
+    );
+
+    let key: string | null = null;
+    for (const row of result.rows) {
+        if (!row.is_delta) {
+            key = row.key;
+        } else if (key !== null) {
+            key = applyDeltaString(key, row.key);
+        } else {
+            return null; // delta with no snapshot before it
+        }
+    }
+    return key;
+}
+
+function scopeClause(
+    scope: GalleryScope,
+    alias = "",
+): { where: string; param: string } {
+    const prefix = alias ? `${alias}.` : "";
+    return scope.kind === "guild"
+        ? { where: `${prefix}guild_id = $1`, param: scope.guildId }
+        : { where: `${prefix}creator_id = $1`, param: scope.userId };
+}
+
+export async function countGallery(scope: GalleryScope): Promise<number> {
+    const { where, param } = scopeClause(scope);
+    const result = await pool.query<{ count: string }>(
+        `SELECT COUNT(*) AS count FROM canvas WHERE ${where}`,
+        [param],
+    );
+    return parseInt(result.rows[0]!.count);
+}
+
+/** Newest-first page of canvases in the given scope. */
+export async function listGallery(
+    scope: GalleryScope,
+    page: number,
+    pageSize: number,
+): Promise<GalleryRow[]> {
+    const { where, param } = scopeClause(scope, "c");
+    const result = await pool.query<GalleryRow>(
+        `SELECT c.message_id, c.channel_id, c.guild_id, c.creator_id, c.created_at
+         FROM canvas c
+         WHERE ${where}
+         ORDER BY c.created_at DESC, c.message_id DESC
+         LIMIT $2 OFFSET $3`,
+        [param, pageSize, page * pageSize],
+    );
+    return result.rows;
 }
 
 export async function getCanvasHistory(
